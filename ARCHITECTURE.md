@@ -83,17 +83,18 @@ lần hỏi lại.
 | 1 | `STT_MODEL=gpt-4o-transcribe` | 5.12 | 0 | 5/5 | STT nghe đúng "học vẹt", hết chèn ký tự lạ; 1 lần phải hỏi lại Q3 (lần đầu STT ra chữ Thái); Q5 tách 2 lượt nhưng bot chờ nói hết mới trả lời |
 | 2 | #1 + `VAD_STOP_SECS=0.6` | 6.00 | 0 | 5/5 | Không cải thiện cắt lời so với #1 mà chậm hơn khoảng 0.9 s; 2 lần phải hỏi lại do STT nghe sai (Q3, Q4) |
 | 3 | #1 + `VAD_STOP_SECS=1.0` | 7.24 | 0 | 4/5 | Chậm nhất; Q3 bot lại bịa lời khuyên "giữ tinh thần lạc quan" khi STT nghe hơi sai |
-| 4 | #1 + `AGENT_PERSONA` bỏ "hay động viên", thêm "chỉ dựa trên tài liệu" | 9.43 | 0 | 5/5 | Q3 bám đúng tài liệu, thêm biến thể "điểm thấp, buồn quá" cũng đúng; LLM TTFB đều khoảng 3.8–4.4 s mỗi lần gọi (trung vị 3.96 s) so với khoảng 1.45 s ở #1 — chưa đo lại nên chưa tách được do persona hay do API chậm lúc đo |
+| 4 | #1 + `AGENT_PERSONA` bỏ "hay động viên", thêm "chỉ dựa trên tài liệu" | 9.43 | 0 | 5/5 | Q3 bám đúng tài liệu, thêm biến thể "điểm thấp, buồn quá" cũng đúng; LLM TTFB đều khoảng 3.8–4.4 s mỗi lần gọi (trung vị 3.96 s) so với khoảng 1.45 s ở #1 — phiên CP5 cùng cấu hình chỉ 1.61 s/lần gọi, nên đây là do API chậm lúc đo |
 
 Kết luận cấu hình chốt và trade-off: **chọn #4** (STT `gpt-4o-transcribe`, VAD 0.2, persona "chỉ
 dựa trên tài liệu"). Ưu tiên của agent hỏi đáp là không bịa, nên grounding được đặt trên latency.
 Đổi STT sang bản đầy đủ là thay đổi có tác động lớn nhất: đúng tăng từ 2/5 lên 5/5, chỉ chậm hơn
 khoảng 0.4 s. Tăng `VAD_STOP_SECS` không có lợi vì không cấu hình nào bị cắt lời (Smart Turn v3 đã
 chờ khi người dùng ngập ngừng) mà mỗi bước tăng làm chậm thêm 0.9–1.2 s, nên giữ 0.2. Persona mới
-sửa được lỗi bịa lặp lại ở Q3 (#0, #3). Đổi lại, lần đo #4 có latency cao nhất (9.43 s) do LLM chậm
-đều ở mọi lần gọi; vì persona chỉ thêm vài chữ vào prompt, nghi ngờ chính là API chậm lúc đo, nhưng
-chưa xác minh bằng lần đo lại. Nếu đo lại cho thấy persona thật sự làm chậm, phương án dự phòng là
-cấu hình #1 (5.12 s, 5/5) và chấp nhận rủi ro bịa ở câu hỏi cảm xúc.
+sửa được lỗi bịa lặp lại ở Q3 (#0, #3). Lần đo #4 có latency cao nhất (9.43 s) do LLM chậm đều ở
+mọi lần gọi. Phiên đánh giá CP5 sau đó dùng đúng cấu hình #4 (23 câu, 28 lượt) đo được latency
+5.59 s và trung vị mỗi lần gọi LLM 1.61 s, gần với #1 (khoảng 1.45 s mỗi lần gọi). Điều này cho thấy
+con số 9.43 s là do API chậm lúc đo, không phải do persona; latency thực tế của cấu hình chốt nằm
+quanh 5–6 s (xem `docs/EVALUATION.md`).
 
 ## 5. Failure policy
 
